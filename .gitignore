@@ -1,0 +1,23 @@
+# Build output
+**/.dart_tool/
+**/build/
+**/.idea/
+**/*.iml
+**/android/.gradle/
+**/android/local.properties
+**/.flutter-plugins-dependencies
+*.cache.dill*
+
+# Session logs stay local; the folder is kept via .gitkeep
+*.log
+!**/.gitkeep
+
+# Generated keylogger binaries/build output (setup/ template and promoted keylogger/)
+**/keylogger/Windows/klog.exe
+**/keylogger/Windows/klog_main.exe
+**/keylogger/Windows/*.obj
+**/keylogger/Windows/*.pdb
+
+# OS noise
+.DS_Store
+Thumbs.db
