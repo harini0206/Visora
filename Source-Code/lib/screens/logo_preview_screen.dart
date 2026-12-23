@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../themes/themes.dart';
 
@@ -141,6 +141,14 @@ class LogoPreviewScreen extends StatelessWidget {
                       style: textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
+                    ),
+                    const SizedBox(height: 18),
+                    FilledButton.tonalIcon(
+                      onPressed: () {
+                        Navigator.of(context).pushNamed('/help-support');
+                      },
+                      icon: const Icon(Icons.support_agent_rounded),
+                      label: const Text('Help & Support'),
                     ),
                   ],
                 ),

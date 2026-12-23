@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Centralized color palette and subtle gradients for Visora.
 abstract final class AppColors {

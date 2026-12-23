@@ -1,5 +1,76 @@
-# Source-Code
+# Visora Flutter app
 
-This folder is retained from the repository's original project template. Visora's web
-application is in the top-level `frontend/` and `backend/` folders; follow the root
-[`README.md`](../README.md) to install, seed MongoDB and run the app on Windows.
+This Flutter app uses Visora's blue/purple theme and logo. It includes login and
+resident registration, secure JWT session restoration, role-aware navigation, a
+server-backed visitor dashboard, the logo preview, and Help & Support.
+
+## Run
+
+From this directory:
+
+```powershell
+flutter pub get
+flutter run --dart-define=VISORA_API_URL=http://10.0.2.2:5000/api
+```
+
+`10.0.2.2` reaches the host machine from an Android emulator. Use
+`http://localhost:5000/api` for desktop, or the development machine's LAN address
+for a physical device. For Flutter web, add the browser origin to the backend's
+comma-separated `CLIENT_URL` setting. Start and configure the backend as described
+in the repository root [`README.md`](../README.md).
+
+## Authentication and roles
+
+Login and registration call the existing `/api/auth` endpoints. The access token is
+stored with `flutter_secure_storage`; on startup the app validates a saved token
+through `/api/auth/me`. New self-registered accounts are Residents, as enforced by
+the backend. Admin and Security roles must be provisioned by an authorized
+administrator. The app derives permissions from the authenticated user's server
+response and the backend enforces them on protected routes.
+
+The dashboard loads real counts and recent visitor records from
+`GET /api/dashboard`. It reports loading and API errors rather than substituting
+sample statistics. Residents receive their own visitor scope from the backend.
+
+## Visitor pre-registration
+
+Residents can submit a visitor name, phone, purpose, arrival date/time, and
+expected departure date/time. The request is attached to the resident's account
+and home unit, starts as pending, and is sent to an Admin for review. Residents
+can view their request statuses; Admins can review all pre-registration requests
+and approve or reject pending requests.
+
+This flow uses the existing visitor collection with the
+`/api/visitors/pre-registrations` endpoints. The backend stores the expected
+departure and marks records from this flow separately, while preserving the
+existing visitor APIs and web approval behavior.
+
+The Help & Support screen reuses the saved JWT for support-request submission and
+tracking. Admin request management remains protected by the backend's admin role
+check.
+
+## Visitor QR passes
+
+An Admin or the resident who owns an approved pre-registration can generate a
+pass. The QR contains only a cryptographically random token; the backend stores
+its SHA-256 hash and checks approval, validity dates, and use status when a
+Security or Admin user scans it. A valid pass can record check-in and then
+check-out; it is marked used after checkout. Generating a replacement invalidates
+the previous code.
+
+Camera permission is requested only after an authorized user starts the scanner.
+Android declares camera permission in the app manifest. The scanner package
+supports Android, iOS, macOS, and Web; Windows desktop displays an unsupported
+platform message instead of opening the camera. This workspace currently has no
+iOS runner; add `NSCameraUsageDescription` to its `Info.plist` if an iOS target
+is added later.
+
+The digital visitor pass screen displays the server-issued QR and schedule for
+the authorized Resident or Admin. It can share or download a PNG of the QR with
+its validity window; contact details and account credentials are excluded.
+Sharing requires confirmation because anyone holding the QR can present the
+pass. Pending and rejected requests do not receive a QR pass. Expiry is shown
+using the device clock, while the server remains authoritative during scanning.
+The screen refreshes the issued pass status through the scoped
+`GET /api/visitors/pre-registrations/:id/pass-status` endpoint without
+requesting or replacing its QR token.

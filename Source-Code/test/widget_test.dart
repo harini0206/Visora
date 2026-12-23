@@ -1,30 +1,79 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
 import 'package:visora/main.dart';
+import 'package:visora/screens/help_and_support_screen.dart';
+import 'package:visora/services/auth_service.dart';
+
+class _InMemoryTokenStorage implements AuthTokenStorage {
+  @override
+  Future<void> deleteToken() async {}
+
+  @override
+  Future<String?> readToken() async => null;
+
+  @override
+  Future<void> writeToken(String token) async {}
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('help screen filters FAQs by search text', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: HelpAndSupportScreen()),
+    );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('How do I create a visitor request?'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('help-search')),
+      'sign in',
+    );
+    await tester.pumpAndSettle();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(find.text('What should I do if I cannot sign in?'), findsOneWidget);
+    expect(find.text('How do I create a visitor request?'), findsNothing);
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('support form shows validation before sending', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: HelpAndSupportScreen()),
+    );
+
+    final Finder submit =
+        find.byKey(const ValueKey<String>('submit-support-request'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter a subject.'), findsOneWidget);
+    expect(find.text('Choose a category.'), findsOneWidget);
+    expect(find.text('Enter a description.'), findsOneWidget);
+  });
+
+  testWidgets('login validates credentials and preserves logo/help routes', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      VisoraApp(authService: AuthService(tokenStorage: _InMemoryTokenStorage())),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome to Visora'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('login-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your email.'), findsOneWidget);
+    expect(find.text('Enter your password.'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('View logo preview'));
+    await tester.pumpAndSettle();
+    expect(find.text('Visitor Log Management'), findsOneWidget);
+
+    final Finder help = find.text('Help & Support');
+    await tester.ensureVisible(help);
+    await tester.tap(help);
+    await tester.pumpAndSettle();
+    expect(find.text('Frequently asked questions'), findsOneWidget);
   });
 }

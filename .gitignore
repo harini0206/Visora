@@ -1,6 +1,10 @@
 # Build output
 **/.dart_tool/
 **/build/
+**/node_modules/
+**/dist/
+backend/.env
+frontend/.env
 **/.idea/
 **/*.iml
 **/android/.gradle/
