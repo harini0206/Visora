@@ -1,20 +1,5 @@
-# Source-Code/
+# Source-Code
 
-The Flutter application lives here. All `flutter` commands run from this folder.
-
-```powershell
-cd Source-Code
-flutter pub get
-flutter run -d chrome --web-port=8080
-flutter run            # Android device / emulator
-flutter build apk --release
-```
-
-## Starting a new project here
-
-If this folder is empty, scaffold the app in place:
-
-```powershell
-flutter create . --project-name <your_app> --org com.example --platforms=android,web
-```
-
+This folder is retained from the repository's original project template. Visora's web
+application is in the top-level `frontend/` and `backend/` folders; follow the root
+[`README.md`](../README.md) to install, seed MongoDB and run the app on Windows.
