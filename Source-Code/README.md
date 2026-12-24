@@ -74,3 +74,19 @@ using the device clock, while the server remains authoritative during scanning.
 The screen refreshes the issued pass status through the scoped
 `GET /api/visitors/pre-registrations/:id/pass-status` endpoint without
 requesting or replacing its QR token.
+
+## Visitor notifications
+
+The Notifications destination displays authenticated, persistent visitor events
+from MongoDB, filtered to the signed-in user's inbox. Residents receive approval,
+rejection, check-in and check-out updates; Admins receive pending request and
+visitor activity alerts; Security receives approved visitor, activity and
+upcoming-arrival alerts. Notifications can be filtered and marked read
+individually or all at once, and the navigation badge reflects the server's
+unread count.
+
+The API deduplicates each event per recipient. A backend job creates one
+in-app reminder for Security within 30 minutes of an approved pre-registration's
+arrival. The job runs in the API process and requires the existing MongoDB and
+`JWT_SECRET` configuration. No push-notification provider or additional
+credential is used; notifications appear when the app can reach the API.

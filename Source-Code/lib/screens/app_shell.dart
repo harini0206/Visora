@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/auth_user.dart';
 import '../services/auth_service.dart';
+import '../services/notification_service.dart';
+import '../services/visora_api_client.dart';
 import 'dashboard_screen.dart';
 import 'help_and_support_screen.dart';
+import 'notifications_screen.dart';
 import 'visitor_pre_registration_screen.dart';
 import 'visitor_qr_scanner_screen.dart';
 
@@ -19,6 +24,19 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _selectedIndex = 0;
+  final GlobalKey<NotificationsScreenState> _notificationsKey =
+      GlobalKey<NotificationsScreenState>();
+  late final NotificationService _notificationService = NotificationService(
+    widget.authService.apiClient,
+  );
+  int _unreadNotificationCount = 0;
+  String? _notificationCountError;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadUnreadNotificationCount());
+  }
 
   List<_AppNavigationItem> get _items => <_AppNavigationItem>[
     _AppNavigationItem(
@@ -28,6 +46,17 @@ class _AppShellState extends State<AppShell> {
       page: DashboardScreen(
         authService: widget.authService,
         role: widget.user.role,
+      ),
+    ),
+    _AppNavigationItem(
+      label: 'Notifications',
+      icon: Icons.notifications_none_rounded,
+      selectedIcon: Icons.notifications_rounded,
+      showUnreadBadge: true,
+      page: NotificationsScreen(
+        key: _notificationsKey,
+        notificationService: _notificationService,
+        onUnreadCountChanged: _onUnreadCountChanged,
       ),
     ),
     if (widget.user.role == UserRole.admin ||
@@ -143,15 +172,13 @@ class _AppShellState extends State<AppShell> {
           if (wide) ...<Widget>[
             NavigationRail(
               selectedIndex: _selectedIndex,
-              onDestinationSelected: (int index) {
-                setState(() => _selectedIndex = index);
-              },
+              onDestinationSelected: _selectDestination,
               labelType: NavigationRailLabelType.all,
               destinations: items
                   .map(
                     (_AppNavigationItem item) => NavigationRailDestination(
-                      icon: Icon(item.icon),
-                      selectedIcon: Icon(item.selectedIcon),
+                      icon: _navigationIcon(item, item.icon),
+                      selectedIcon: _navigationIcon(item, item.selectedIcon),
                       label: Text(item.label),
                     ),
                   )
@@ -173,20 +200,75 @@ class _AppShellState extends State<AppShell> {
           ? null
           : NavigationBar(
               selectedIndex: _selectedIndex,
-              onDestinationSelected: (int index) {
-                setState(() => _selectedIndex = index);
-              },
+              onDestinationSelected: _selectDestination,
               destinations: items
                   .map(
                     (_AppNavigationItem item) => NavigationDestination(
-                      icon: Icon(item.icon),
-                      selectedIcon: Icon(item.selectedIcon),
+                      icon: _navigationIcon(item, item.icon),
+                      selectedIcon: _navigationIcon(item, item.selectedIcon),
                       label: item.label,
                     ),
                   )
                   .toList(growable: false),
             ),
     );
+  }
+
+  void _selectDestination(int index) {
+    final List<_AppNavigationItem> items = _items;
+    setState(() => _selectedIndex = index);
+    if (items[index].showUnreadBadge) {
+      final NotificationsScreenState? screen = _notificationsKey.currentState;
+      if (screen != null) unawaited(screen.refresh());
+    }
+  }
+
+  Widget _navigationIcon(_AppNavigationItem item, IconData icon) {
+    final Widget child = Icon(icon);
+    if (!item.showUnreadBadge) return child;
+    if (_unreadNotificationCount > 0) {
+      final String label = _unreadNotificationCount > 99
+          ? '99+'
+          : '$_unreadNotificationCount';
+      return Tooltip(
+        message: '$_unreadNotificationCount unread notifications',
+        child: Badge(label: Text(label), child: child),
+      );
+    }
+    if (_notificationCountError != null) {
+      return Tooltip(
+        message: 'Notification count unavailable: $_notificationCountError',
+        child: Badge(
+          smallSize: 8,
+          backgroundColor: Theme.of(context).colorScheme.error,
+          child: child,
+        ),
+      );
+    }
+    return child;
+  }
+
+  Future<void> _loadUnreadNotificationCount() async {
+    try {
+      final int count = await _notificationService.loadUnreadCount();
+      _onUnreadCountChanged(count);
+    } on VisoraApiException catch (error) {
+      if (mounted) {
+        setState(() => _notificationCountError = error.message);
+      }
+    } on AuthServiceException catch (error) {
+      if (mounted) {
+        setState(() => _notificationCountError = error.message);
+      }
+    }
+  }
+
+  void _onUnreadCountChanged(int count) {
+    if (!mounted) return;
+    setState(() {
+      _unreadNotificationCount = count;
+      _notificationCountError = null;
+    });
   }
 
   Future<void> _onMenuSelected(String value) async {
@@ -212,10 +294,12 @@ class _AppNavigationItem {
     required this.icon,
     required this.selectedIcon,
     required this.page,
+    this.showUnreadBadge = false,
   });
 
   final String label;
   final IconData icon;
   final IconData selectedIcon;
   final Widget page;
+  final bool showUnreadBadge;
 }

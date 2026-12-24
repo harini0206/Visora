@@ -3,6 +3,13 @@ import { createHash, randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
 import Visitor from '../models/Visitor.js';
 import User from '../models/User.js';
+import {
+  notifyVisitorActivity,
+  notifyVisitorApproved,
+  notifyVisitorRejected,
+  notifyVisitorRegistered,
+  notifyVisitorRequestCreated,
+} from '../services/visitor_notifications.js';
 import { allowRoles } from '../middleware/auth.js';
 
 const router = Router();
@@ -123,6 +130,7 @@ router.post('/pre-registrations', allowRoles('resident'), async (req, res) => {
     createdBy: req.user._id,
   });
   await visitor.populate('resident', 'name unit');
+  await notifyVisitorRequestCreated(visitor);
   return res.status(201).json({ visitor });
 });
 
@@ -248,6 +256,7 @@ router.post('/qr/action', allowRoles('admin', 'security'), async (req, res) => {
   if (!updatedVisitor) {
     return res.status(409).json({ message: 'The visitor status changed. Scan the pass again.' });
   }
+  await notifyVisitorActivity(updatedVisitor, action);
   return res.json({
     visitor: passVisitorDetails(updatedVisitor),
     approvalStatus: 'approved',
@@ -271,6 +280,11 @@ router.patch('/pre-registrations/:id/decision', allowRoles('admin'), async (req,
   visitor.status = status;
   await visitor.save();
   await visitor.populate('resident', 'name unit');
+  if (status === 'approved') {
+    await notifyVisitorApproved(visitor);
+  } else {
+    await notifyVisitorRejected(visitor);
+  }
   return res.json({ visitor });
 });
 
@@ -322,6 +336,14 @@ router.post('/', async (req, res) => {
     createdBy: req.user._id,
   });
   await visitor.populate('resident', 'name unit');
+  if (visitor.status === 'pending') {
+    await notifyVisitorRequestCreated(visitor);
+  } else if (req.user.role === 'resident') {
+    await Promise.all([
+      notifyVisitorApproved(visitor),
+      notifyVisitorRegistered(visitor),
+    ]);
+  }
   return res.status(201).json({ visitor });
 });
 
@@ -356,6 +378,13 @@ router.patch('/:id', async (req, res) => {
   }
   await visitor.save();
   await visitor.populate('resident', 'name unit');
+  if (req.body.action === 'approve') {
+    await notifyVisitorApproved(visitor);
+  } else if (req.body.action === 'reject') {
+    await notifyVisitorRejected(visitor);
+  } else {
+    await notifyVisitorActivity(visitor, req.body.action);
+  }
   return res.json({ visitor });
 });
 
