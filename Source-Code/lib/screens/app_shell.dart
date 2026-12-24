@@ -8,6 +8,7 @@ import '../services/notification_service.dart';
 import '../services/visora_api_client.dart';
 import 'dashboard_screen.dart';
 import 'help_and_support_screen.dart';
+import 'incident_management_screen.dart';
 import 'notifications_screen.dart';
 import 'parking_management_screen.dart';
 import 'visitor_history_reports_screen.dart';
@@ -61,6 +62,15 @@ class _AppShellState extends State<AppShell> {
       icon: Icons.local_parking_outlined,
       selectedIcon: Icons.local_parking_rounded,
       page: ParkingManagementScreen(
+        authService: widget.authService,
+        user: widget.user,
+      ),
+    ),
+    _AppNavigationItem(
+      label: 'Incidents',
+      icon: Icons.warning_amber_outlined,
+      selectedIcon: Icons.warning_amber_rounded,
+      page: IncidentManagementScreen(
         authService: widget.authService,
         user: widget.user,
       ),

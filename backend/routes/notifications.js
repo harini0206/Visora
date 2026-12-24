@@ -11,6 +11,7 @@ const toResponse = (notification) => ({
   title: notification.title,
   message: notification.message,
   visitorId: notification.visitor?.toString() ?? null,
+  incidentId: notification.incident?.toString() ?? null,
   createdAt: notification.createdAt,
   readAt: notification.readAt,
 });

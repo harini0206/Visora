@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import Visitor from '../models/Visitor.js';
 import ParkingSlot from '../models/ParkingSlot.js';
+import Incident from '../models/Incident.js';
 
 const router = Router();
 
@@ -57,6 +58,21 @@ router.get('/', async (req, res) => {
       'currentAssignment.status': 'occupied',
     }),
   ]);
+  const incidentRows = req.user.role === 'admin'
+    ? await Incident.aggregate([
+        { $group: { _id: '$status', count: { $sum: 1 } } },
+      ])
+    : null;
+  const incidentCounts = incidentRows
+    ? Object.fromEntries(
+        ['reported', 'under_review', 'in_progress', 'resolved', 'closed'].map(
+          (status) => [
+            status,
+            incidentRows.find((row) => row._id === status)?.count || 0,
+          ],
+        ),
+      )
+    : null;
   return res.json({
     stats: { total, today, checkedIn, checkedOut, pending },
     parking: {
@@ -64,6 +80,17 @@ router.get('/', async (req, res) => {
       reserved: parkingReserved,
       occupied: parkingOccupied,
     },
+    ...(incidentCounts
+      ? {
+          incidents: {
+            total: Object.values(incidentCounts).reduce(
+              (sum, count) => sum + count,
+              0,
+            ),
+            ...incidentCounts,
+          },
+        }
+      : {}),
     recent,
     daily: Array.from({ length: 7 }, (_, index) => {
       const date = new Date(weekStart);

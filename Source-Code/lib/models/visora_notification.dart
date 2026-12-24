@@ -15,7 +15,9 @@ enum VisoraNotificationType {
   visitorRejected('visitor_rejected'),
   visitorCheckIn('visitor_check_in'),
   visitorCheckOut('visitor_check_out'),
-  visitorArrival('visitor_arrival');
+  visitorArrival('visitor_arrival'),
+  incidentReported('incident_reported'),
+  incidentUpdated('incident_updated');
 
   const VisoraNotificationType(this.value);
 
@@ -39,6 +41,7 @@ class VisoraNotification {
     required this.message,
     required this.createdAt,
     required this.readAt,
+    this.incidentId,
   });
 
   final String id;
@@ -47,6 +50,7 @@ class VisoraNotification {
   final String message;
   final DateTime createdAt;
   final DateTime? readAt;
+  final String? incidentId;
 
   bool get isRead => readAt != null;
 
@@ -58,6 +62,7 @@ class VisoraNotification {
       message: message,
       createdAt: createdAt,
       readAt: value,
+      incidentId: incidentId,
     );
   }
 
@@ -72,10 +77,12 @@ class VisoraNotification {
     final Object? message = value['message'];
     final Object? rawCreatedAt = value['createdAt'];
     final Object? rawReadAt = value['readAt'];
+    final Object? rawIncidentId = value['incidentId'];
     if (id is! String ||
         title is! String ||
         message is! String ||
         rawCreatedAt is! String ||
+        (rawIncidentId != null && rawIncidentId is! String) ||
         (rawReadAt != null && rawReadAt is! String)) {
       throw const FormatException(
         'The server returned incomplete notification details.',
@@ -97,6 +104,7 @@ class VisoraNotification {
       message: message,
       createdAt: createdAt,
       readAt: readAt,
+      incidentId: rawIncidentId as String?,
     );
   }
 }

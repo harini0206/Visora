@@ -1,15 +1,19 @@
+import 'incident.dart';
+
 class DashboardSnapshot {
   const DashboardSnapshot({
     required this.stats,
     required this.daily,
     required this.recentVisitors,
     required this.parking,
+    this.incidentStats,
   });
 
   final VisitorStats stats;
   final List<DailyVisitorCount> daily;
   final List<RecentVisitor> recentVisitors;
   final ParkingStats parking;
+  final IncidentStats? incidentStats;
 
   factory DashboardSnapshot.fromJson(Object? value) {
     if (value is! Map<String, dynamic> ||
@@ -30,6 +34,9 @@ class DashboardSnapshot {
           .map(RecentVisitor.fromJson)
           .toList(growable: false),
       parking: ParkingStats.fromJson(value['parking']),
+      incidentStats: value['incidents'] == null
+          ? null
+          : IncidentStats.fromJson(value['incidents']),
     );
   }
 }

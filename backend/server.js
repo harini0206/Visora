@@ -11,7 +11,11 @@ import messageRoutes from './routes/messages.js';
 import supportRequestRoutes from './routes/supportRequests.js';
 import notificationRoutes from './routes/notifications.js';
 import parkingRoutes from './routes/parking.js';
-import { startVisitorArrivalReminderJob } from './services/visitor_notifications.js';
+import incidentRoutes from './routes/incidents.js';
+import {
+  startIncidentNotificationRetryJob,
+  startVisitorArrivalReminderJob,
+} from './services/visitor_notifications.js';
 import { requireAuth } from './middleware/auth.js';
 
 const app = express();
@@ -33,6 +37,7 @@ app.use('/api/messages', requireAuth, messageRoutes);
 app.use('/api/support-requests', requireAuth, supportRequestRoutes);
 app.use('/api/notifications', requireAuth, notificationRoutes);
 app.use('/api/parking', requireAuth, parkingRoutes);
+app.use('/api/incidents', requireAuth, incidentRoutes);
 app.use((req, res) => res.status(404).json({ message: `Route ${req.method} ${req.path} was not found.` }));
 app.use((error, _req, res, _next) => {
   console.error(error);
@@ -43,4 +48,5 @@ app.use((error, _req, res, _next) => {
 
 await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/visora');
 startVisitorArrivalReminderJob();
+startIncidentNotificationRetryJob();
 app.listen(port, () => console.log(`Visora API listening on http://localhost:${port}`));

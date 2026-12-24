@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/auth_user.dart';
 import '../models/dashboard_snapshot.dart';
+import '../models/incident.dart';
 import '../services/auth_service.dart';
 import '../services/dashboard_service.dart';
 import '../services/visora_api_client.dart';
@@ -139,6 +140,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const SizedBox(height: 16),
                   _ParkingStatsCard(stats: _snapshot!.parking),
                   const SizedBox(height: 16),
+                  if (widget.role == UserRole.admin &&
+                      _snapshot!.incidentStats != null) ...<Widget>[
+                    _IncidentStatsCard(stats: _snapshot!.incidentStats!),
+                    const SizedBox(height: 16),
+                  ],
                   LayoutBuilder(
                     builder:
                         (BuildContext context, BoxConstraints constraints) {
@@ -286,6 +292,70 @@ class _ParkingStatsCard extends StatelessWidget {
                             ),
                           ],
                         ),
+                      ),
+                    ),
+                  )
+                  .toList(growable: false),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _IncidentStatsCard extends StatelessWidget {
+  const _IncidentStatsCard({required this.stats});
+
+  final IncidentStats stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final List<(String, int, Color)> values = <(String, int, Color)>[
+      ('Reported', stats.reported, const Color(0xFFB87916)),
+      ('Under review', stats.underReview, const Color(0xFF2563EB)),
+      ('In progress', stats.inProgress, const Color(0xFF7C3AED)),
+      ('Resolved', stats.resolved, const Color(0xFF16845B)),
+      ('Closed', stats.closed, const Color(0xFF475569)),
+    ];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    'Incident overview',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+                Text('${stats.total} total', style: theme.textTheme.labelLarge),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: values
+                  .map(
+                    ((String, int, Color) item) => SizedBox(
+                      width: 120,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            item.$2.toString(),
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: item.$3,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(item.$1, style: theme.textTheme.bodySmall),
+                        ],
                       ),
                     ),
                   )

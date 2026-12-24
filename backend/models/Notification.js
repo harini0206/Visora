@@ -17,6 +17,8 @@ const notificationSchema = new mongoose.Schema(
         'visitor_check_in',
         'visitor_check_out',
         'visitor_arrival',
+        'incident_reported',
+        'incident_updated',
       ],
       required: true,
     },
@@ -25,6 +27,11 @@ const notificationSchema = new mongoose.Schema(
     visitor: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Visitor',
+      default: null,
+    },
+    incident: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Incident',
       default: null,
     },
     readAt: { type: Date, default: null },

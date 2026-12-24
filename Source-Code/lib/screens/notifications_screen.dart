@@ -291,6 +291,8 @@ class _NotificationCard extends StatelessWidget {
       VisoraNotificationType.visitorCheckIn => Icons.login_rounded,
       VisoraNotificationType.visitorCheckOut => Icons.logout_rounded,
       VisoraNotificationType.visitorArrival => Icons.schedule_rounded,
+      VisoraNotificationType.incidentReported => Icons.warning_amber_rounded,
+      VisoraNotificationType.incidentUpdated => Icons.assignment_turned_in_outlined,
     };
     return Card(
       color: notification.isRead

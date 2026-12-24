@@ -94,6 +94,23 @@ void main() {
     httpClient.close();
   });
 
+  test('parses incident notifications with their incident reference', () {
+    final VisoraNotification notification = VisoraNotification.fromJson(
+      <String, dynamic>{
+        'id': 'incident-notification',
+        'type': 'incident_reported',
+        'title': 'Incident reported',
+        'message': 'An incident requires review.',
+        'incidentId': 'incident-1',
+        'createdAt': '2027-01-05T14:00:00.000Z',
+        'readAt': null,
+      },
+    );
+
+    expect(notification.type, VisoraNotificationType.incidentReported);
+    expect(notification.incidentId, 'incident-1');
+  });
+
   test('marks one notification read using the scoped API', () async {
     final _FakeHttpClient httpClient = _FakeHttpClient((
       http.BaseRequest request,

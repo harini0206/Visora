@@ -1,6 +1,10 @@
 import Notification from '../models/Notification.js';
+import Incident from '../models/Incident.js';
 import User from '../models/User.js';
 import Visitor from '../models/Visitor.js';
+
+const INCIDENT_NOTIFICATION_RETRY_INTERVAL_MS = 10000;
+const INCIDENT_NOTIFICATION_BATCH_SIZE = 50;
 
 const formatVisitTime = (value) =>
   new Intl.DateTimeFormat('en-US', {
@@ -19,7 +23,8 @@ async function notifyRecipient(recipient, event) {
           type: event.type,
           title: event.title,
           message: event.message,
-          visitor: event.visitorId,
+          visitor: event.visitorId ?? null,
+          incident: event.incidentId ?? null,
           readAt: null,
         },
       },
@@ -125,6 +130,112 @@ export async function notifyVisitorActivity(visitor, activity) {
     notifyRole('admin', event),
     notifyRole('security', event),
   ]);
+}
+
+export function buildIncidentReportedNotification(incident) {
+  const reporterId = incident.reportedBy?._id ?? incident.reportedBy;
+  return {
+    eventKey: `incident:${incident._id}:reported`,
+    type: 'incident_reported',
+    title: `Incident reported · ${incident.reference}`,
+    message: `${incident.category.replaceAll('_', ' ')} reported at ${incident.location}.`,
+    recipientRoles: ['admin', 'security'],
+    excludedRecipientId: reporterId,
+  };
+}
+
+export function buildIncidentUpdatedNotification(incident, update) {
+  const status = incident.status.replaceAll('_', ' ');
+  const note = update.note ? ` ${update.note.slice(0, 350)}` : '';
+  return {
+    eventKey: `incident:${incident._id}:update:${update._id}`,
+    type: 'incident_updated',
+    title: `Incident updated · ${incident.reference}`,
+    message: `Status: ${status}.${note}`,
+    recipientIds: [incident.reportedBy?._id ?? incident.reportedBy],
+    recipientRoles: ['admin', 'security'],
+  };
+}
+
+async function deliverIncidentNotification(incidentId, event) {
+  const roleUsers = event.recipientRoles?.length
+    ? await User.find({ role: { $in: event.recipientRoles } })
+        .select('_id')
+        .lean()
+    : [];
+  const excludedRecipientId = event.excludedRecipientId?.toString();
+  const recipients = [
+    ...(event.recipientIds ?? []),
+    ...roleUsers.map((user) => user._id),
+  ].filter((recipient) => recipient?.toString() !== excludedRecipientId);
+  await notifyUsers(recipients, {
+    eventKey: event.eventKey,
+    type: event.type,
+    title: event.title,
+    message: event.message,
+    incidentId,
+  });
+  await Incident.updateOne(
+    { _id: incidentId, 'notificationOutbox._id': event._id },
+    { $pull: { notificationOutbox: { _id: event._id } } },
+  );
+}
+
+let incidentNotificationRetryRunning = false;
+
+async function retryPendingIncidentNotifications() {
+  if (incidentNotificationRetryRunning) return;
+  incidentNotificationRetryRunning = true;
+  try {
+    const now = new Date();
+    const incidents = await Incident.find({
+      notificationOutbox: { $elemMatch: { nextAttemptAt: { $lte: now } } },
+    })
+      .select('_id notificationOutbox')
+      .sort({ updatedAt: 1 })
+      .limit(INCIDENT_NOTIFICATION_BATCH_SIZE)
+      .lean();
+    for (const incident of incidents) {
+      for (const event of incident.notificationOutbox) {
+        if (event.nextAttemptAt > now) continue;
+        try {
+          await deliverIncidentNotification(incident._id, event);
+        } catch (error) {
+          const attempts = event.attempts ?? 0;
+          const retryDelay = Math.min(5000 * 2 ** Math.min(attempts, 9), 3600000);
+          await Incident.updateOne(
+            { _id: incident._id, 'notificationOutbox._id': event._id },
+            {
+              $inc: { 'notificationOutbox.$.attempts': 1 },
+              $set: {
+                'notificationOutbox.$.nextAttemptAt': new Date(
+                  Date.now() + retryDelay,
+                ),
+              },
+            },
+          );
+          console.error(
+            `Incident notification ${event.eventKey} failed; retry scheduled.`,
+            error,
+          );
+        }
+      }
+    }
+  } finally {
+    incidentNotificationRetryRunning = false;
+  }
+}
+
+export function startIncidentNotificationRetryJob() {
+  const run = () => {
+    retryPendingIncidentNotifications().catch((error) => {
+      console.error('Incident notification retry job failed.', error);
+    });
+  };
+  run();
+  const timer = setInterval(run, INCIDENT_NOTIFICATION_RETRY_INTERVAL_MS);
+  timer.unref();
+  return timer;
 }
 
 export async function notifyUpcomingVisitorArrivals() {

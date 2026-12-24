@@ -115,3 +115,19 @@ MongoDB writes to prevent two active assignments from claiming one slot.
 Dashboard parking totals come from active parking-slot records. No additional
 environment variables are required; the existing MongoDB and `JWT_SECRET`
 configuration must be set.
+
+## Emergency and incident management
+
+Authenticated residents, Security and Admin users can report incidents through
+`/api/incidents`. Resident records are scoped to their own reports; Security and
+Admin can review the community incident log and update statuses. The incident
+list is paginated. Status history and a notification outbox are stored in
+MongoDB; a retry job delivers deduplicated in-app notifications through the
+existing notification collection. Admin dashboard incident totals are server
+aggregates. Optional JPEG, PNG or WebP images are stored with the incident
+record and returned only from authorized incident detail requests.
+
+The incident screen clearly states that Visora is not an emergency-response
+service. For immediate danger, users are directed to contact local emergency
+services. Image selection uses the Flutter `image_picker` plugin; no additional
+backend credentials or environment variables are required.
