@@ -9,6 +9,7 @@ import '../services/visora_api_client.dart';
 import 'dashboard_screen.dart';
 import 'help_and_support_screen.dart';
 import 'notifications_screen.dart';
+import 'parking_management_screen.dart';
 import 'visitor_history_reports_screen.dart';
 import 'visitor_pre_registration_screen.dart';
 import 'visitor_qr_scanner_screen.dart';
@@ -54,6 +55,15 @@ class _AppShellState extends State<AppShell> {
       icon: Icons.history_outlined,
       selectedIcon: Icons.history_rounded,
       page: VisitorHistoryReportsScreen(authService: widget.authService),
+    ),
+    _AppNavigationItem(
+      label: 'Parking',
+      icon: Icons.local_parking_outlined,
+      selectedIcon: Icons.local_parking_rounded,
+      page: ParkingManagementScreen(
+        authService: widget.authService,
+        user: widget.user,
+      ),
     ),
     _AppNavigationItem(
       label: 'Notifications',

@@ -3,17 +3,20 @@ class DashboardSnapshot {
     required this.stats,
     required this.daily,
     required this.recentVisitors,
+    required this.parking,
   });
 
   final VisitorStats stats;
   final List<DailyVisitorCount> daily;
   final List<RecentVisitor> recentVisitors;
+  final ParkingStats parking;
 
   factory DashboardSnapshot.fromJson(Object? value) {
     if (value is! Map<String, dynamic> ||
         value['stats'] is! Map<String, dynamic> ||
         value['daily'] is! List<dynamic> ||
-        value['recent'] is! List<dynamic>) {
+        value['recent'] is! List<dynamic> ||
+        value['parking'] is! Map<String, dynamic>) {
       throw const FormatException('The dashboard response is incomplete.');
     }
     final Map<String, dynamic> statsJson =
@@ -26,6 +29,38 @@ class DashboardSnapshot {
       recentVisitors: (value['recent'] as List<dynamic>)
           .map(RecentVisitor.fromJson)
           .toList(growable: false),
+      parking: ParkingStats.fromJson(value['parking']),
+    );
+  }
+}
+
+class ParkingStats {
+  const ParkingStats({
+    required this.available,
+    required this.reserved,
+    required this.occupied,
+  });
+
+  final int available;
+  final int reserved;
+  final int occupied;
+
+  factory ParkingStats.fromJson(Object? value) {
+    if (value is! Map<String, dynamic>) {
+      throw const FormatException('The dashboard parking summary is missing.');
+    }
+    int readCount(String key) {
+      final Object? count = value[key];
+      if (count is! num || count < 0) {
+        throw FormatException('The dashboard is missing the "$key" parking count.');
+      }
+      return count.toInt();
+    }
+
+    return ParkingStats(
+      available: readCount('available'),
+      reserved: readCount('reserved'),
+      occupied: readCount('occupied'),
     );
   }
 }

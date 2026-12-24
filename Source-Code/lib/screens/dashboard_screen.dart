@@ -25,8 +25,9 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  late final DashboardService _dashboardService =
-      DashboardService(widget.authService.apiClient);
+  late final DashboardService _dashboardService = DashboardService(
+    widget.authService.apiClient,
+  );
   DashboardSnapshot? _snapshot;
   String? _error;
   bool _loading = true;
@@ -136,33 +137,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ],
                   _buildStats(context, _snapshot!.stats),
                   const SizedBox(height: 16),
+                  _ParkingStatsCard(stats: _snapshot!.parking),
+                  const SizedBox(height: 16),
                   LayoutBuilder(
-                    builder: (BuildContext context, BoxConstraints constraints) {
-                      final bool wide = constraints.maxWidth >= 760;
-                      final Widget activity = _ActivityCard(
-                        daily: _snapshot!.daily,
-                      );
-                      final Widget recent = _RecentVisitorsCard(
-                        visitors: _snapshot!.recentVisitors,
-                      );
-                      if (!wide) {
-                        return Column(
-                          children: <Widget>[
-                            activity,
-                            const SizedBox(height: 14),
-                            recent,
-                          ],
-                        );
-                      }
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Expanded(flex: 5, child: activity),
-                          const SizedBox(width: 14),
-                          Expanded(flex: 4, child: recent),
-                        ],
-                      );
-                    },
+                    builder:
+                        (BuildContext context, BoxConstraints constraints) {
+                          final bool wide = constraints.maxWidth >= 760;
+                          final Widget activity = _ActivityCard(
+                            daily: _snapshot!.daily,
+                          );
+                          final Widget recent = _RecentVisitorsCard(
+                            visitors: _snapshot!.recentVisitors,
+                          );
+                          if (!wide) {
+                            return Column(
+                              children: <Widget>[
+                                activity,
+                                const SizedBox(height: 14),
+                                recent,
+                              ],
+                            );
+                          }
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Expanded(flex: 5, child: activity),
+                              const SizedBox(width: 14),
+                              Expanded(flex: 4, child: recent),
+                            ],
+                          );
+                        },
                   ),
                 ] else
                   _DashboardError(
@@ -190,10 +194,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final int columns = availableWidth >= 1080
         ? 5
         : availableWidth >= 700
-            ? 3
-            : 2;
-    final double width =
-        (availableWidth - (columns - 1) * 12) / columns;
+        ? 3
+        : 2;
+    final double width = (availableWidth - (columns - 1) * 12) / columns;
     final List<_StatDefinition> definitions = <_StatDefinition>[
       _StatDefinition('Total visitors', stats.total, Icons.groups_rounded),
       _StatDefinition('Today', stats.today, Icons.today_rounded),
@@ -232,17 +235,67 @@ class _DashboardScreenState extends State<DashboardScreen> {
 }
 
 class _StatDefinition {
-  const _StatDefinition(
-    this.label,
-    this.value,
-    this.icon, {
-    this.color,
-  });
+  const _StatDefinition(this.label, this.value, this.icon, {this.color});
 
   final String label;
   final int value;
   final IconData icon;
   final Color? color;
+}
+
+class _ParkingStatsCard extends StatelessWidget {
+  const _ParkingStatsCard({required this.stats});
+
+  final ParkingStats stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final List<(String, int, Color)> values = <(String, int, Color)>[
+      ('Available slots', stats.available, const Color(0xFF16845B)),
+      ('Reserved slots', stats.reserved, const Color(0xFFB87916)),
+      ('Occupied slots', stats.occupied, const Color(0xFF7C3AED)),
+    ];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('Parking overview', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
+            Row(
+              children: values
+                  .map(
+                    ((String, int, Color) item) => Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Column(
+                          children: <Widget>[
+                            Text(
+                              item.$2.toString(),
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                color: item.$3,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              item.$1,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                  .toList(growable: false),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _StatCard extends StatelessWidget {
@@ -298,7 +351,10 @@ class _ActivityCard extends StatelessWidget {
           children: <Widget>[
             Text('Visitor activity', style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),
-            Text('Daily visits · last 7 days', style: theme.textTheme.bodySmall),
+            Text(
+              'Daily visits · last 7 days',
+              style: theme.textTheme.bodySmall,
+            ),
             const SizedBox(height: 18),
             if (daily.isEmpty)
               const _EmptyDashboardMessage(
@@ -325,17 +381,19 @@ class _ActivityCard extends StatelessWidget {
                                 Container(
                                   height: maxCount == 0
                                       ? 3
-                                      : math.max(
-                                          3,
-                                          82 * item.count / maxCount,
-                                        ).toDouble(),
+                                      : math
+                                            .max(3, 82 * item.count / maxCount)
+                                            .toDouble(),
                                   decoration: BoxDecoration(
                                     color: theme.colorScheme.primary,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                 ),
                                 const SizedBox(height: 7),
-                                Text(item.day, style: theme.textTheme.labelSmall),
+                                Text(
+                                  item.day,
+                                  style: theme.textTheme.labelSmall,
+                                ),
                               ],
                             ),
                           ),
@@ -367,7 +425,10 @@ class _RecentVisitorsCard extends StatelessWidget {
           children: <Widget>[
             Text('Recent visitor activity', style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),
-            Text('Latest records from the server', style: theme.textTheme.bodySmall),
+            Text(
+              'Latest records from the server',
+              style: theme.textTheme.bodySmall,
+            ),
             const SizedBox(height: 12),
             if (visitors.isEmpty)
               const _EmptyDashboardMessage(
@@ -427,10 +488,8 @@ class _StatusPill extends StatelessWidget {
       ),
       child: Text(
         status.replaceAll('-', ' '),
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w700,
-            ),
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: color, fontWeight: FontWeight.w700),
       ),
     );
   }

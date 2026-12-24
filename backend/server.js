@@ -10,6 +10,7 @@ import userRoutes from './routes/users.js';
 import messageRoutes from './routes/messages.js';
 import supportRequestRoutes from './routes/supportRequests.js';
 import notificationRoutes from './routes/notifications.js';
+import parkingRoutes from './routes/parking.js';
 import { startVisitorArrivalReminderJob } from './services/visitor_notifications.js';
 import { requireAuth } from './middleware/auth.js';
 
@@ -31,6 +32,7 @@ app.use('/api/users', requireAuth, userRoutes);
 app.use('/api/messages', requireAuth, messageRoutes);
 app.use('/api/support-requests', requireAuth, supportRequestRoutes);
 app.use('/api/notifications', requireAuth, notificationRoutes);
+app.use('/api/parking', requireAuth, parkingRoutes);
 app.use((req, res) => res.status(404).json({ message: `Route ${req.method} ${req.path} was not found.` }));
 app.use((error, _req, res, _next) => {
   console.error(error);

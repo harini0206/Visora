@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
 import Visitor from '../models/Visitor.js';
 import User from '../models/User.js';
+import { syncParkingForVisitor } from '../services/parking.js';
 import {
   notifyVisitorActivity,
   notifyVisitorApproved,
@@ -264,6 +265,7 @@ router.post('/qr/action', allowRoles('admin', 'security'), async (req, res) => {
   if (!updatedVisitor) {
     return res.status(409).json({ message: 'The visitor status changed. Scan the pass again.' });
   }
+  await syncParkingForVisitor(updatedVisitor._id);
   await notifyVisitorActivity(updatedVisitor, action);
   return res.json({
     visitor: passVisitorDetails(updatedVisitor),
@@ -387,6 +389,9 @@ router.patch('/:id', async (req, res) => {
   if (!['admin', 'security'].includes(req.user.role) && visitor.createdBy.toString() !== req.user.id) {
     return res.status(403).json({ message: 'You can only edit records you created.' });
   }
+  if (req.body.vehicle !== undefined && visitor.parkingSlot) {
+    return res.status(409).json({ message: 'Vehicle details cannot be changed while a parking slot is assigned.' });
+  }
   let assignedResident = null;
   if (req.body.resident !== undefined) {
     if (!['admin', 'security'].includes(req.user.role)) return res.status(403).json({ message: 'Only staff can reassign a visitor to another resident.' });
@@ -454,13 +459,16 @@ router.patch('/:id/status', async (req, res) => {
     if (visitor.isPreRegistration) visitor.qrUsedAt = visitor.checkedOutAt;
   }
   await visitor.save();
-  await visitor.populate('resident', 'name unit');
-  return res.json({ visitor });
+  await syncParkingForVisitor(visitor._id);
+  const updatedVisitor = await Visitor.findById(visitor._id).populate('resident', 'name unit');
+  return res.json({ visitor: updatedVisitor });
 });
 
 router.delete('/:id', allowRoles('admin', 'security'), async (req, res) => {
+  const existing = await Visitor.findById(req.params.id);
+  if (!existing) return res.status(404).json({ message: 'Visitor record not found.' });
+  await syncParkingForVisitor(existing._id, { forceRelease: true });
   const visitor = await Visitor.findByIdAndDelete(req.params.id);
-  if (!visitor) return res.status(404).json({ message: 'Visitor record not found.' });
   return res.json({ message: 'Visitor record deleted.' });
 });
 

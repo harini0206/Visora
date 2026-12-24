@@ -101,3 +101,17 @@ The Reports tab uses the existing `GET /api/dashboard/reports` endpoint for
 real daily, weekly and monthly aggregates and status counts. CSV export includes
 the currently authorized, filtered history records and uses the system share or
 download flow.
+
+## Smart parking management
+
+Parking slots and assignment history are stored by the authenticated
+`/api/parking` endpoints. Admins manage slots, Admins and Security assign
+approved visitors, and Residents see availability plus their own assignment
+history. Vehicle registration/type/model are saved on the linked visitor record.
+Parking is reserved on assignment, becomes occupied on visitor check-in, and is
+released on check-out. Slot updates and assignment claims use conditional
+MongoDB writes to prevent two active assignments from claiming one slot.
+
+Dashboard parking totals come from active parking-slot records. No additional
+environment variables are required; the existing MongoDB and `JWT_SECRET`
+configuration must be set.

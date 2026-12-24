@@ -9,6 +9,9 @@ const visitorSchema = new mongoose.Schema(
     resident: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     unit: { type: String, required: true, trim: true, maxlength: 30 },
     vehicle: { type: String, trim: true, uppercase: true, default: '' },
+    vehicleType: { type: String, trim: true, lowercase: true, default: '', maxlength: 24 },
+    vehicleModel: { type: String, trim: true, maxlength: 60, default: '' },
+    parkingSlot: { type: mongoose.Schema.Types.ObjectId, ref: 'ParkingSlot', default: null },
     status: {
       type: String,
       enum: ['pending', 'approved', 'rejected', 'checked-in', 'checked-out'],
@@ -31,5 +34,6 @@ const visitorSchema = new mongoose.Schema(
 
 visitorSchema.index({ name: 'text', phone: 'text', purpose: 'text', unit: 'text', vehicle: 'text' });
 visitorSchema.index({ qrTokenHash: 1 }, { unique: true, sparse: true });
+visitorSchema.index({ parkingSlot: 1 });
 
 export default mongoose.model('Visitor', visitorSchema);

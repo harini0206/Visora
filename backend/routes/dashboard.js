@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import Visitor from '../models/Visitor.js';
+import ParkingSlot from '../models/ParkingSlot.js';
 
 const router = Router();
 
@@ -15,7 +16,18 @@ router.get('/', async (req, res) => {
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
   const weekStart = new Date(todayStart);
   weekStart.setUTCDate(weekStart.getUTCDate() - 6);
-  const [total, today, checkedIn, checkedOut, pending, recent, daily] = await Promise.all([
+  const [
+    total,
+    today,
+    checkedIn,
+    checkedOut,
+    pending,
+    recent,
+    daily,
+    parkingAvailable,
+    parkingReserved,
+    parkingOccupied,
+  ] = await Promise.all([
     Visitor.countDocuments(scope),
     Visitor.countDocuments({
       ...scope,
@@ -35,9 +47,23 @@ router.get('/', async (req, res) => {
       { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$scheduledAt' } }, count: { $sum: 1 } } },
       { $sort: { _id: 1 } },
     ]),
+    ParkingSlot.countDocuments({ active: true, currentAssignment: null }),
+    ParkingSlot.countDocuments({
+      active: true,
+      'currentAssignment.status': 'reserved',
+    }),
+    ParkingSlot.countDocuments({
+      active: true,
+      'currentAssignment.status': 'occupied',
+    }),
   ]);
   return res.json({
     stats: { total, today, checkedIn, checkedOut, pending },
+    parking: {
+      available: parkingAvailable,
+      reserved: parkingReserved,
+      occupied: parkingOccupied,
+    },
     recent,
     daily: Array.from({ length: 7 }, (_, index) => {
       const date = new Date(weekStart);
