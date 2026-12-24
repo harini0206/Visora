@@ -9,6 +9,7 @@ import '../services/visora_api_client.dart';
 import 'dashboard_screen.dart';
 import 'help_and_support_screen.dart';
 import 'notifications_screen.dart';
+import 'visitor_history_reports_screen.dart';
 import 'visitor_pre_registration_screen.dart';
 import 'visitor_qr_scanner_screen.dart';
 
@@ -47,6 +48,12 @@ class _AppShellState extends State<AppShell> {
         authService: widget.authService,
         role: widget.user.role,
       ),
+    ),
+    _AppNavigationItem(
+      label: 'History',
+      icon: Icons.history_outlined,
+      selectedIcon: Icons.history_rounded,
+      page: VisitorHistoryReportsScreen(authService: widget.authService),
     ),
     _AppNavigationItem(
       label: 'Notifications',
@@ -199,6 +206,8 @@ class _AppShellState extends State<AppShell> {
       bottomNavigationBar: wide
           ? null
           : NavigationBar(
+              labelBehavior:
+                  NavigationDestinationLabelBehavior.onlyShowSelected,
               selectedIndex: _selectedIndex,
               onDestinationSelected: _selectDestination,
               destinations: items

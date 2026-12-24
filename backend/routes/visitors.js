@@ -14,6 +14,14 @@ import { allowRoles } from '../middleware/auth.js';
 
 const router = Router();
 const visibleTo = (user) => (user.role === 'resident' ? { resident: user._id } : {});
+const parseScheduleBoundary = (value, endOfDay = false) => {
+  if (typeof value !== 'string') return null;
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const parsed = dateOnly
+    ? new Date(`${value}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}`)
+    : new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
 
 const hashPassToken = (token) =>
   createHash('sha256').update(token).digest('hex');
@@ -291,13 +299,39 @@ router.patch('/pre-registrations/:id/decision', allowRoles('admin'), async (req,
 router.get('/', async (req, res) => {
   const query = { ...visibleTo(req.user) };
   const { status, from, to, search } = req.query;
-  if (status && status !== 'all') query.status = status;
+  if (status && status !== 'all') {
+    if (
+      typeof status !== 'string' ||
+      !['pending', 'approved', 'rejected', 'checked-in', 'checked-out'].includes(status)
+    ) {
+      return res.status(400).json({ message: 'Choose a valid visitor status.' });
+    }
+    query.status = status;
+  }
   if (from || to) {
     query.scheduledAt = {};
-    if (from) query.scheduledAt.$gte = new Date(`${from}T00:00:00`);
-    if (to) query.scheduledAt.$lte = new Date(`${to}T23:59:59.999`);
+    if (from) {
+      const start = parseScheduleBoundary(from);
+      if (!start) return res.status(400).json({ message: 'Choose a valid start date.' });
+      query.scheduledAt.$gte = start;
+    }
+    if (to) {
+      const end = parseScheduleBoundary(to, true);
+      if (!end) return res.status(400).json({ message: 'Choose a valid end date.' });
+      query.scheduledAt.$lte = end;
+    }
+    if (
+      query.scheduledAt.$gte &&
+      query.scheduledAt.$lte &&
+      query.scheduledAt.$gte > query.scheduledAt.$lte
+    ) {
+      return res.status(400).json({ message: 'The start date must not be after the end date.' });
+    }
   }
-  if (search?.trim()) {
+  if (search !== undefined && (typeof search !== 'string' || search.length > 100)) {
+    return res.status(400).json({ message: 'Search text must be 100 characters or fewer.' });
+  }
+  if (typeof search === 'string' && search.trim()) {
     const safeSearch = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     query.$or = [
       { name: new RegExp(safeSearch, 'i') },

@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import Visitor from '../models/Visitor.js';
-import { allowRoles } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -55,20 +54,76 @@ router.get('/', async (req, res) => {
   });
 });
 
-router.get('/reports', allowRoles('admin', 'security'), async (req, res) => {
-  const { period = 'week' } = req.query;
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  if (period === 'day') start.setDate(start.getDate());
-  else if (period === 'month') start.setDate(1);
-  else start.setDate(start.getDate() - 6);
-  const rows = await Visitor.aggregate([
-    { $match: { scheduledAt: { $gte: start } } },
-    { $group: { _id: '$status', count: { $sum: 1 } } },
+router.get('/reports', async (req, res) => {
+  const period = req.query.period ?? 'week';
+  if (!['day', 'week', 'month'].includes(period)) {
+    return res.status(400).json({ message: 'Choose a daily, weekly or monthly report.' });
+  }
+
+  const now = new Date();
+  const today = new Date(Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  ));
+  const start = new Date(today);
+  if (period === 'week') start.setUTCDate(start.getUTCDate() - 6);
+  if (period === 'month') start.setUTCDate(1);
+  const end = new Date(today);
+  end.setUTCDate(end.getUTCDate() + 1);
+  const scope = req.user.role === 'resident' ? { resident: req.user._id } : {};
+  const match = { ...scope, scheduledAt: { $gte: start, $lt: end } };
+  const [rows, dailyRows, visitors] = await Promise.all([
+    Visitor.aggregate([
+      { $match: match },
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]),
+    Visitor.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: {
+            $dateToString: { format: '%Y-%m-%d', date: '$scheduledAt', timezone: 'UTC' },
+          },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]),
+    Visitor.find(match)
+      .populate('resident', 'name unit')
+      .sort({ scheduledAt: -1 }),
   ]);
-  const visitors = await Visitor.find({ scheduledAt: { $gte: start } }).populate('resident', 'name unit').sort({ scheduledAt: -1 });
+  const statuses = ['pending', 'approved', 'rejected', 'checked-in', 'checked-out'];
+  const summary = Object.fromEntries(
+    statuses.map((status) => [
+      status,
+      rows.find((row) => row._id === status)?.count || 0,
+    ]),
+  );
+  const dailyCounts = new Map(dailyRows.map((row) => [row._id, row.count]));
+  const days = [];
+  for (const date = new Date(start); date < end; date.setUTCDate(date.getUTCDate() + 1)) {
+    const key = date.toISOString().slice(0, 10);
+    days.push({
+      day: period === 'month'
+        ? String(date.getUTCDate())
+        : date.toLocaleDateString('en', { weekday: 'short', timeZone: 'UTC' }),
+      visitors: dailyCounts.get(key) || 0,
+    });
+  }
+
+  const totalVisitors = Object.values(summary).reduce((sum, count) => sum + count, 0);
   return res.json({
-    summary: Object.fromEntries(['pending', 'approved', 'rejected', 'checked-in', 'checked-out'].map((status) => [status, rows.find((row) => row._id === status)?.count || 0])),
+    summary,
+    metrics: {
+      totalVisitors,
+      approvedVisits: summary.approved + summary['checked-in'] + summary['checked-out'],
+      rejectedRequests: summary.rejected,
+      currentlyCheckedIn: summary['checked-in'],
+      completedVisits: summary['checked-out'],
+    },
+    daily: days,
     visitors,
   });
 });

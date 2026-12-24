@@ -90,3 +90,14 @@ in-app reminder for Security within 30 minutes of an approved pre-registration's
 arrival. The job runs in the API process and requires the existing MongoDB and
 `JWT_SECRET` configuration. No push-notification provider or additional
 credential is used; notifications appear when the app can reach the API.
+
+## Visitor history and reports
+
+The Flutter History destination combines visitor history and reports without
+duplicating navigation entries. History search/date/status filters use the
+authenticated `GET /api/visitors` endpoint. Residents receive only their own
+records; Admin and Security results follow the backend's existing staff scope.
+The Reports tab uses the existing `GET /api/dashboard/reports` endpoint for
+real daily, weekly and monthly aggregates and status counts. CSV export includes
+the currently authorized, filtered history records and uses the system share or
+download flow.
