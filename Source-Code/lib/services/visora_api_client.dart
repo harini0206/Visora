@@ -86,6 +86,19 @@ class VisoraApiClient {
     );
   }
 
+  Future<Map<String, dynamic>> delete(
+    String path, {
+    String? token,
+    bool authenticated = false,
+  }) {
+    return _send(
+      path,
+      method: 'DELETE',
+      token: token,
+      authenticated: authenticated,
+    );
+  }
+
   Future<Map<String, dynamic>> _send(
     String path, {
     required String method,
@@ -124,6 +137,8 @@ class VisoraApiClient {
           headers: headers,
           body: jsonEncode(body),
         );
+      } else if (method == 'DELETE') {
+        response = await _client.delete(uri, headers: headers);
       } else {
         response = await _client.get(uri, headers: headers);
       }

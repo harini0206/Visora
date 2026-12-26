@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -529,7 +528,8 @@ class _IncidentManagementScreenState extends State<IncidentManagementScreen>
                       ),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<IncidentCategory>(
-                        value: _category,
+                        key: ValueKey<IncidentCategory?>(_category),
+                        initialValue: _category,
                         isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'Category',
@@ -948,7 +948,8 @@ class _IncidentDetailsSheetState extends State<_IncidentDetailsSheet> {
                 Text('Update incident', style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<IncidentStatus>(
-                  value: _nextStatus,
+                  key: ValueKey<IncidentStatus?>(_nextStatus),
+                  initialValue: _nextStatus,
                   decoration: const InputDecoration(labelText: 'New status'),
                   items: nextStatuses
                       .map(

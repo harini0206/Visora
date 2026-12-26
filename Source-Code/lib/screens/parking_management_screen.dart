@@ -321,7 +321,7 @@ class _ParkingManagementScreenState extends State<ParkingManagementScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
                         DropdownButtonFormField<AssignableVisitor>(
-                          value: selectedVisitor,
+                          initialValue: selectedVisitor,
                           isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Approved visitor',
@@ -374,7 +374,8 @@ class _ParkingManagementScreenState extends State<ParkingManagementScreen> {
                           },
                         ),
                         DropdownButtonFormField<String>(
-                          value: selectedType,
+                          key: ValueKey<String>(selectedType),
+                          initialValue: selectedType,
                           decoration: const InputDecoration(
                             labelText: 'Vehicle type',
                           ),

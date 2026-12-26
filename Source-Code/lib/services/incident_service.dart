@@ -58,7 +58,7 @@ class IncidentService {
         'description': description.trim(),
         'category': category,
         'location': location.trim(),
-        if (attachment != null) 'attachment': attachment,
+        'attachment': ?attachment,
       },
       authenticated: true,
     );

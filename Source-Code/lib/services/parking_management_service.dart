@@ -71,8 +71,8 @@ class ParkingManagementService {
     bool? active,
   }) async {
     final Map<String, dynamic> body = <String, dynamic>{
-      if (slotNumber != null) 'slotNumber': slotNumber,
-      if (active != null) 'active': active,
+      'slotNumber': ?slotNumber,
+      'active': ?active,
     };
     final Map<String, dynamic> response = await _apiClient.patch(
       'parking/slots/$slotId',

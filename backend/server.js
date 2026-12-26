@@ -12,6 +12,11 @@ import supportRequestRoutes from './routes/supportRequests.js';
 import notificationRoutes from './routes/notifications.js';
 import parkingRoutes from './routes/parking.js';
 import incidentRoutes from './routes/incidents.js';
+import visitorSecurityRoutes from './routes/visitorSecurity.js';
+import patrolRoutes from './routes/patrols.js';
+import emergencyAlertRoutes from './routes/emergencyAlerts.js';
+import fireSafetyRoutes from './routes/fireSafety.js';
+import complaintRoutes from './routes/complaints.js';
 import {
   startIncidentNotificationRetryJob,
   startVisitorArrivalReminderJob,
@@ -38,6 +43,11 @@ app.use('/api/support-requests', requireAuth, supportRequestRoutes);
 app.use('/api/notifications', requireAuth, notificationRoutes);
 app.use('/api/parking', requireAuth, parkingRoutes);
 app.use('/api/incidents', requireAuth, incidentRoutes);
+app.use('/api/visitor-security', requireAuth, visitorSecurityRoutes);
+app.use('/api/patrols', requireAuth, patrolRoutes);
+app.use('/api/emergency-alerts', requireAuth, emergencyAlertRoutes);
+app.use('/api/fire-safety', requireAuth, fireSafetyRoutes);
+app.use('/api/complaints', requireAuth, complaintRoutes);
 app.use((req, res) => res.status(404).json({ message: `Route ${req.method} ${req.path} was not found.` }));
 app.use((error, _req, res, _next) => {
   console.error(error);

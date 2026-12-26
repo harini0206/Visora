@@ -6,14 +6,19 @@ import '../models/auth_user.dart';
 import '../services/auth_service.dart';
 import '../services/notification_service.dart';
 import '../services/visora_api_client.dart';
+import 'complaint_management_screen.dart';
 import 'dashboard_screen.dart';
+import 'emergency_sos_screen.dart';
+import 'fire_safety_screen.dart';
 import 'help_and_support_screen.dart';
 import 'incident_management_screen.dart';
 import 'notifications_screen.dart';
 import 'parking_management_screen.dart';
+import 'patrol_management_screen.dart';
 import 'visitor_history_reports_screen.dart';
 import 'visitor_pre_registration_screen.dart';
 import 'visitor_qr_scanner_screen.dart';
+import 'visitor_security_screen.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.authService, required this.user});
@@ -76,6 +81,15 @@ class _AppShellState extends State<AppShell> {
       ),
     ),
     _AppNavigationItem(
+      label: 'SOS',
+      icon: Icons.emergency_outlined,
+      selectedIcon: Icons.emergency_rounded,
+      page: EmergencySosScreen(
+        authService: widget.authService,
+        user: widget.user,
+      ),
+    ),
+    _AppNavigationItem(
       label: 'Notifications',
       icon: Icons.notifications_none_rounded,
       selectedIcon: Icons.notifications_rounded,
@@ -86,6 +100,39 @@ class _AppShellState extends State<AppShell> {
         onUnreadCountChanged: _onUnreadCountChanged,
       ),
     ),
+    if (widget.user.role == UserRole.admin ||
+        widget.user.role == UserRole.security)
+      _AppNavigationItem(
+        label: 'Security',
+        icon: Icons.shield_outlined,
+        selectedIcon: Icons.shield_rounded,
+        page: VisitorSecurityScreen(
+          authService: widget.authService,
+          user: widget.user,
+        ),
+      ),
+    if (widget.user.role == UserRole.admin ||
+        widget.user.role == UserRole.security)
+      _AppNavigationItem(
+        label: 'Patrols',
+        icon: Icons.route_outlined,
+        selectedIcon: Icons.route_rounded,
+        page: PatrolManagementScreen(
+          authService: widget.authService,
+          user: widget.user,
+        ),
+      ),
+    if (widget.user.role == UserRole.admin ||
+        widget.user.role == UserRole.security)
+      _AppNavigationItem(
+        label: 'Fire Safety',
+        icon: Icons.fire_extinguisher_outlined,
+        selectedIcon: Icons.fire_extinguisher_rounded,
+        page: FireSafetyScreen(
+          authService: widget.authService,
+          user: widget.user,
+        ),
+      ),
     if (widget.user.role == UserRole.admin ||
         widget.user.role == UserRole.security)
       _AppNavigationItem(
@@ -115,6 +162,15 @@ class _AppShellState extends State<AppShell> {
       page: HelpAndSupportScreen(
         tokenProvider: widget.authService.readAccessToken,
         showAdminQueue: widget.user.role == UserRole.admin,
+      ),
+    ),
+    _AppNavigationItem(
+      label: 'Complaints',
+      icon: Icons.feedback_outlined,
+      selectedIcon: Icons.feedback_rounded,
+      page: ComplaintManagementScreen(
+        authService: widget.authService,
+        user: widget.user,
       ),
     ),
   ];
